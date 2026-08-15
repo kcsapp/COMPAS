@@ -1,27 +1,100 @@
 [project]
 name = "compas-python-utils"
-version = "0.0.1"
-description = "Add your description here"
+authors = [
+  { name = "Team COMPAS", email = "teamcompas@users.noreply.github.com" }
+]
+dynamic = [ "version" ]
+description = "COMPAS"
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = [
-  "numpy==2.5.1",
-  "pyyaml==6.0.3",
-  "h5py==3.16.0",
-  "scipy==1.18.0",
-  "astropy==8.0.1",
-  "matplotlib==3.11.1",
-  "bilby==2.8.1",
-  "gwpy==4.0.1",
-  "stroopwafel==1.1.0",
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
 ]
+dependencies = [
+  "astropy==8.0.1",
+  "bilby==2.8.1",
+  "corner==2.2.3",
+  "gwpy==4.0.1",
+  "h5py==3.16.0",
+  "matplotlib==3.11.1",
+  "numpy==2.5.1",
+  "pandas==3.0.5",
+  "pyyaml==6.0.3",
+  "scipy==1.18.0",
+  "stroopwafel==1.1.0",
+  "tqdm==4.67.3",
+]
+
+[project.urls]
+Homepage = "https://compas.science/"
+Documentation = "https://compas.science/docs"
+Repository = "https://github.com/TeamCOMPAS/COMPAS"
+Changelog = "https://github.com/TeamCOMPAS/COMPAS/blob/dev/src/changelog.h"
 
 [project.optional-dependencies]
 gpu = ["cupy"]
+docs = [
+  "sphinx>=7.0.1",
+  "numpydoc",
+  "nbsphinx",
+  "sphinx_rtd_theme>=1.2.2",
+  "sphinx-tabs",
+  "sphinx-argparse",
+  "sphinx-math-dollar>=1.2",
+  "sphinxcontrib.bibtex",
+  "linuxdoc>=20210324",
+  "ipython",
+  "readthedocs-sphinx-search>=0.1.1b",
+  "sphinx-togglebutton",
+]
+full = []
+
+[project.scripts]
+compas_h5view = "compas_python_utils.h5view:main"
+compas_h5copy = "compas_python_utils.h5copy:main"
+compas_h5sample = "compas_python_utils.h5sample:main"
+compas_plot_detailed_evolution = "compas_python_utils.detailed_evolution_plotter.plot_detailed_evolution:main"
+compas_run = "compas_python_utils.compas_runner:main"
+compas_run_submit = "compas_python_utils.preprocessing.runSubmit:main"
+compas_sample_stroopwafel = "compas_python_utils.preprocessing.stroopwafelInterface:main"
+compas_sample_moe_di_stefano = "compas_python_utils.preprocessing.sampleMoeDiStefano:main"
+compas_fast_cosmic_integrator = "compas_python_utils.cosmic_integration.FastCosmicIntegration:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+# Read version from src/changelog.h, stripping leading zeros
+[tool.hatch.version]
+source = "regex"
+path = "src/changelog.h"
+pattern = '''.*VERSION_STRING\s*=\s*["\'](?P<version>\d+\.\d+\.\d+)["\']'''
+
+
+# Explicit, so the Docker build (which COPYs only a subset of the tree, with
+# no .git present) packages the same non-.py data files setup.py's
+# package_data did, regardless of hatchling's default VCS-aware file
+# selection.
+[tool.hatch.build.targets.wheel]
+packages = ["compas_python_utils"]
+include = [
+  "compas_python_utils/bundled/*",
+  "compas_python_utils/bundled/*/*.sh",
+  "compas_python_utils/bundled/*/bin/*",
+  "compas_python_utils/bundled/*/lib/*",
+  "compas_python_utils/preprocessing/*.txt",
+  "compas_python_utils/preprocessing/*.yaml",
+  "compas_python_utils/detailed_evolution_plotter/van_den_heuvel_figures/*",
+  "compas_python_utils/cosmic_integration/SNR_Grid*",
+]
 
 # ---------------------------------------------------------------------------
 # Pixi configuration
@@ -61,10 +134,12 @@ HDF5INCDIR = "$CONDA_PREFIX/include"
 HDF5LIBDIR = "$CONDA_PREFIX/lib"
 
 [tool.pixi.tasks]
+version = "hatch version"
 # Core build command - when run in the docker environment (`-e docker`), produces
 # a portable binary, suitable for Docker / CI (no -march=native); otherwise, the
 # output is optimized for the native system for local development.
 build = "make -j\"$(./job_limit.sh)\""
+build-docker = "docker build . -t teamcompas/compas:latest"
 clean = "make clean"
 compas = { cmd = "COMPAS", depends-on = ["build"] }
 
@@ -76,7 +151,23 @@ cupy = "*"
 [tool.pixi.feature.docker.activation.env]
 DOCKER_BUILD = "1"
 
+[tool.pixi.feature.dev.dependencies]
+hatch = "*"
+pytest = ">=3.6"
+pytest-cov = "*"
+pre-commit = "*"
+flake8 = "*"
+black = "*"
+isort = "*"
+coverage-badge = "*"
+deepdiff = "*"
+jupytext = "*"
+# jupyter-autotime = "*"
+memory_profiler = "*"
+nbconvert = "*"
+ipykernel = "*"
+
 [tool.pixi.environments]
-default = { solve-group = "default" }
+default = { features = ["dev"], solve-group = "default" }
 gpu = { features = ["gpu"], solve-group = "default" }
 docker = { features = ["docker"], solve-group = "default" }
