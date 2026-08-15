@@ -1,6 +1,6 @@
 UNAME_S := $(shell uname -s)
-ODIR := obj
-BDIR := $(if $(CONDA_PREFIX),$(CONDA_PREFIX)/bin,bin)
+ODIR := ../obj
+BDIR := $(if $(CONDA_PREFIX),$(CONDA_PREFIX)/bin,../bin)
 
 # Build configuration: DOCKER_BUILD=1 for Docker, otherwise local
 ifeq ($(DOCKER_BUILD),1)
@@ -65,7 +65,7 @@ ifneq ($(filter fast staticfast,$(MAKECMDGOALS)),)
 endif
 
 # might need -Wno-vla-cxx-extension for clang>18?
-EXTRA_WARN_SUPPRESS := -Wno-vla-extension 
+EXTRA_WARN_SUPPRESS := -Wno-deprecated-declarations -Wno-vla-extension 
 
 CXXFLAGS := -std=c++17 -Wall $(OPTFLAGS) $(CXXFLAGS_SPECIFIC) $(EXTRA_WARN_SUPPRESS)
 ICFLAGS := -I$(GSLINCDIR) -I$(BOOSTINCDIR) -I$(HDF5INCDIR) -I.
@@ -105,7 +105,6 @@ link: $(EXE)
 	@ln -sf $(EXE) COMPAS
 
 # Pattern rule to compile source files into object files
-VPATH=src/
 $(ODIR)/%.o: %.cpp
 	@mkdir -p $(ODIR)
 	$(CXX) $(CXXFLAGS) $(ICFLAGS) -o $@ -c $<
