@@ -1,4 +1,5 @@
 FROM ubuntu:22.04
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 WORKDIR /app/COMPAS
 
@@ -6,27 +7,26 @@ WORKDIR /app/COMPAS
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y \
-    g++ \
-    libhdf5-serial-dev \
-    libboost-all-dev \
-    libgsl-dev \
-    python3 \
-    python3-pip \
-    zip \
-    && rm -rf /var/lib/apt/lists/*
+  g++ \
+  libhdf5-serial-dev \
+  libboost-all-dev \
+  libgsl-dev \
+  make \
+  zip \
+  && rm -rf /var/lib/apt/lists/*
 
-# Install Python packages
-RUN pip3 install numpy pyyaml
-
-# Copy only the source required to compile COMPAS
-COPY src/ src/
+# Copy only the source required to compile COMPAS and set up the python environment
+COPY Makefile scripts/job_limit.sh ./
+COPY --parents src/ compas_python_utils/ pyproject.toml uv.lock README.md ./
 
 RUN mkdir obj bin logs
 
-ENV COMPAS_ROOT_DIR /app/COMPAS
+ENV COMPAS_ROOT_DIR=/app/COMPAS UV_NO_DEV=1
+RUN uv sync --locked
 
 # Compile COMPAS
-RUN cd src && make DOCKER_BUILD=1 -j $(nproc)
+WORKDIR /app/COMPAS
+RUN make DOCKER_BUILD=1 -j"$(./job_limit.sh)"
 
 # Run COMPAS
-# CMD [ "python", "src/pythonSubmitDefault.py" ]
+CMD [ "./COMPAS" ]

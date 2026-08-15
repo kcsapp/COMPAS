@@ -21,12 +21,14 @@ Thumbs.db
 # Others
 .ipynb_checkpoints/
 __pycache__/
+.python-version
 .ccache/
 COMPAS_Output*/
 output*/
 *.coverage
 test_artifacts/
 build/
+.envrc
 
 COMPAS
 *.log

@@ -1,20 +1,20 @@
 CPP = g++
 
 UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
 HOMEBREW_PREFIX := $(shell brew --prefix 2>/dev/null)
+
+ODIR := obj
+BDIR := bin
 
 # Build configuration: DOCKER_BUILD=1 for Docker, otherwise local
 ifeq ($(DOCKER_BUILD),1)
     # Docker-specific settings
-    ODIR := ../obj
-    BDIR := ../bin
     OPTFLAGS_SPECIFIC := -O3
     CXXFLAGS_SPECIFIC :=
     LFLAGS_SPECIFIC :=
 else
     # Local-specific settings
-    ODIR := obj
-    BDIR := bin
     OPTFLAGS_SPECIFIC := -march=native -O3
     CXXFLAGS_SPECIFIC := -g -fnon-call-exceptions -Woverloaded-virtual
     LFLAGS_SPECIFIC := -rdynamic
@@ -23,53 +23,41 @@ endif
 # Common variables for both builds
 EXE := $(BDIR)/COMPAS
 
-SOURCES :=						\
+SOURCES :=\
 	profiling.cpp               \
 	utils.cpp                   \
 	yaml.cpp                   	\
 	vector3d.cpp                \
-								\
 	Rand.cpp                    \
 	Options.cpp                 \
 	Log.cpp                     \
 	Errors.cpp                  \
-								\
 	BaseStar.cpp                \
-								\
 	Star.cpp                    \
-								\
 	MainSequence.cpp            \
 	MS_lte_07.cpp               \
 	MS_gt_07.cpp                \
-								\
 	CH.cpp                      \
-								\
 	GiantBranch.cpp             \
 	HG.cpp                      \
 	FGB.cpp                     \
 	CHeB.cpp                    \
 	EAGB.cpp                    \
 	TPAGB.cpp                   \
-								\
 	HeMS.cpp                    \
 	HeHG.cpp                    \
-	HeGB.cpp					\
-								\
-	Remnants.cpp				\
-								\
-	WhiteDwarfs.cpp				\
-	HeWD.cpp					\
+	HeGB.cpp                    \
+	Remnants.cpp                \
+	WhiteDwarfs.cpp             \
+	HeWD.cpp                    \
 	COWD.cpp                    \
 	ONeWD.cpp                   \
-								\
 	NS.cpp                      \
 	BH.cpp                      \
 	MR.cpp                      \
-								\
 	BinaryConstituentStar.cpp   \
 	BaseBinaryStar.cpp          \
 	BinaryStar.cpp              \
-								\
 	main.cpp
 
 OBJS := $(patsubst %.cpp,$(ODIR)/%.o,$(SOURCES))
@@ -84,7 +72,7 @@ BOOSTLIBDIR ?= /lib
 
 # hdf5 directories
 HDF5INCDIR ?= /usr/include/hdf5/serial
-HDF5LIBDIR ?= /usr/lib/x86_64-linux-gnu/hdf5/serial
+HDF5LIBDIR ?= /usr/lib/$(UNAME_M)-linux-gnu/hdf5/serial
 
 # Homebrew defaults for macOS local builds
 ifeq ($(UNAME_S),Darwin)
@@ -146,6 +134,7 @@ link: $(EXE)
 	@ln -sf $(EXE) COMPAS
 
 # Pattern rule to compile source files into object files
+VPATH=src/
 $(ODIR)/%.o: %.cpp
 	@mkdir -p $(ODIR)
 	$(CPP) $(CXXFLAGS) $(ICFLAGS) -o $@ -c $<

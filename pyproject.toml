@@ -1,0 +1,20 @@
+[project]
+name = "compas-python-utils"
+version = "0.0.1"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "numpy==2.5.1",
+  "pyyaml==6.0.3",
+  "h5py==3.16.0",
+  "scipy==1.18.0",
+  "astropy==8.0.1",
+  "matplotlib==3.11.1",
+  "bilby==2.8.1",
+  "gwpy==4.0.1",
+  "stroopwafel==1.1.0",
+]
+
+[project.optional-dependencies]
+gpu = ["cupy"]
