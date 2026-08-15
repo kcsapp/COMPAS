@@ -1,11 +1,6 @@
-CPP = g++
-
 UNAME_S := $(shell uname -s)
-UNAME_M := $(shell uname -m)
-HOMEBREW_PREFIX := $(shell brew --prefix 2>/dev/null)
-
 ODIR := obj
-BDIR := bin
+BDIR := $(if $(CONDA_PREFIX),$(CONDA_PREFIX)/bin,bin)
 
 # Build configuration: DOCKER_BUILD=1 for Docker, otherwise local
 ifeq ($(DOCKER_BUILD),1)
@@ -62,30 +57,6 @@ SOURCES :=\
 
 OBJS := $(patsubst %.cpp,$(ODIR)/%.o,$(SOURCES))
 
-# GSL, Boost, and HDF5 directories
-GSLINCDIR ?= /include
-GSLLIBDIR ?= /lib
-
-# boost directories
-BOOSTINCDIR ?= /include
-BOOSTLIBDIR ?= /lib
-
-# hdf5 directories
-HDF5INCDIR ?= /usr/include/hdf5/serial
-HDF5LIBDIR ?= /usr/lib/$(UNAME_M)-linux-gnu/hdf5/serial
-
-# Homebrew defaults for macOS local builds
-ifeq ($(UNAME_S),Darwin)
-ifneq ($(wildcard $(HOMEBREW_PREFIX)/opt/boost/include/boost/version.hpp),)
-    GSLINCDIR := $(HOMEBREW_PREFIX)/opt/gsl/include
-    GSLLIBDIR := $(HOMEBREW_PREFIX)/opt/gsl/lib
-    BOOSTINCDIR := $(HOMEBREW_PREFIX)/opt/boost/include
-    BOOSTLIBDIR := $(HOMEBREW_PREFIX)/opt/boost/lib
-    HDF5INCDIR := $(HOMEBREW_PREFIX)/opt/hdf5/include
-    HDF5LIBDIR := $(HOMEBREW_PREFIX)/opt/hdf5/lib
-endif
-endif
-
 # Define flags
 OPTFLAGS :=
 ifneq ($(filter fast staticfast,$(MAKECMDGOALS)),)
@@ -123,11 +94,11 @@ staticfast: static
 
 $(EXE): $(OBJS)
 	@mkdir -p $(BDIR)
-	$(CPP) $(OBJS) $(LFLAGS) -o $@
+	$(CXX) $(OBJS) $(LFLAGS) -o $@
 
 $(EXE)_STATIC: $(OBJS)
 	@mkdir -p $(BDIR)
-	$(CPP) $(OBJS) $(LFLAGS) -static -o $@
+	$(CXX) $(OBJS) $(LFLAGS) -static -o $@
 
 # Create a symbolic link for backward compatibility
 link: $(EXE)
@@ -137,9 +108,10 @@ link: $(EXE)
 VPATH=src/
 $(ODIR)/%.o: %.cpp
 	@mkdir -p $(ODIR)
-	$(CPP) $(CXXFLAGS) $(ICFLAGS) -o $@ -c $<
+	$(CXX) $(CXXFLAGS) $(ICFLAGS) -o $@ -c $<
 
 # Clean-up rule
 clean:
 	@echo "Removing generated files..."
-	@rm -rf $(ODIR) $(BDIR) COMPAS
+	@rm -rf $(ODIR)
+	@rm -f $(EXE) $(EXE)_STATIC COMPAS

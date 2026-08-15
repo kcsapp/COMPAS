@@ -18,3 +18,65 @@ dependencies = [
 
 [project.optional-dependencies]
 gpu = ["cupy"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# ---------------------------------------------------------------------------
+# Pixi configuration
+# ---------------------------------------------------------------------------
+# Pixi solves both the conda-forge (C++ toolchain / native libs) and PyPI
+# (python package) dependency graphs together and locks them into pixi.lock.
+# Run `pixi lock` once (and commit pixi.lock) after editing this file.
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "osx-64"]
+
+# Install this package itself (compas_python_utils) into the environment,
+# editable, same role uv.lock + `uv sync` played before.
+[tool.pixi.pypi-dependencies]
+compas-python-utils = { path = ".", editable = true }
+
+# Native/C++ build dependencies, replacing the apt-get packages
+# (g++, libhdf5-serial-dev, libboost-all-dev, libgsl-dev, make, zip).
+[tool.pixi.dependencies]
+cxx-compiler = ">=1.7"   # portable g++/clang toolchain
+make = ">=4.3"
+gsl = ">=2.7"
+boost-cpp = ">=1.84"
+hdf5 = ">=1.14"
+zip = "*"
+
+# Point the Makefile's include/lib search paths at the pixi/conda env prefix
+# instead of the system defaults (/include, /lib, /usr/include/hdf5/serial...).
+[tool.pixi.activation.env]
+COMPAS_ROOT_DIR = "$PIXI_PROJECT_ROOT"
+GSLINCDIR = "$CONDA_PREFIX/include"
+GSLLIBDIR = "$CONDA_PREFIX/lib"
+BOOSTINCDIR = "$CONDA_PREFIX/include"
+BOOSTLIBDIR = "$CONDA_PREFIX/lib"
+HDF5INCDIR = "$CONDA_PREFIX/include"
+HDF5LIBDIR = "$CONDA_PREFIX/lib"
+
+[tool.pixi.tasks]
+# Core build command - when run in the docker environment (`-e docker`), produces
+# a portable binary, suitable for Docker / CI (no -march=native); otherwise, the
+# output is optimized for the native system for local development.
+build = "make -j\"$(./job_limit.sh)\""
+clean = "make clean"
+compas = { cmd = "COMPAS", depends-on = ["build"] }
+
+# `pixi run -e gpu ...` installs the extra cupy dependency on top of default.
+[tool.pixi.feature.gpu.pypi-dependencies]
+cupy = "*"
+
+# `pixi run -e docker build` adds DOCKER_BUILD=1 to the environment
+[tool.pixi.feature.docker.activation.env]
+DOCKER_BUILD = "1"
+
+[tool.pixi.environments]
+default = { solve-group = "default" }
+gpu = { features = ["gpu"], solve-group = "default" }
+docker = { features = ["docker"], solve-group = "default" }
