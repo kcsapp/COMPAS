@@ -180,6 +180,11 @@ docker run --rm -it $DOCKER_MOUNTS teamcompas/compas compas {{ args }}
 """
 args = [{ arg = "args", default = "" }]
 
+[tool.pixi.tasks.COMPAS]
+depends-on = [{ task = "compas", args = ["{{ args }}"] }]
+args = [{ arg = "args", default = "" }]
+
+
 ### Optional features ###
 
 # `pixi run -e gpu ...` installs the extra cupy dependency on top of default.
