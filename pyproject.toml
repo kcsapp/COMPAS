@@ -153,7 +153,7 @@ args = [{ arg = "mem_per_job", default = "2" }]
 cmd = "cd src/ && make clean"
 
 # Build the docker image, which builds the COMPAS binary internally
-[tool.pixi.tasks.build-docker]
+[tool.pixi.tasks.docker-build]
 cmd = """sh -c '
 docker builder create --driver docker-container --name $DOCKER_BUILDER >/dev/null 2>&1 || true
 docker build --builder $DOCKER_BUILDER --tag $DOCKER_REPO:{{ tag }} --load .
@@ -161,7 +161,7 @@ docker build --builder $DOCKER_BUILDER --tag $DOCKER_REPO:{{ tag }} --load .
 args = [{ arg = "tag", default = "latest" }]
 
 # Clean up docker artifacts related to this build
-[tool.pixi.tasks.clean-docker]
+[tool.pixi.tasks.docker-clean]
 cmd = """sh -c '
 IMAGE="$DOCKER_REPO:{{ tag }}"
 CONTAINERS=( $(docker ps -aq --filter "ancestor=$IMAGE") )
@@ -172,17 +172,19 @@ docker builder rm $DOCKER_BUILDER
 '"""
 args = [{ arg = "tag", default = "latest" }]
 
-# Runs COMPAS with arguments, using a local binary (preferred) or the docker image
-[tool.pixi.tasks.compas]
-cmd = """which COMPAS >/dev/null && \
-COMPAS {{ args }} || \
-docker run --rm -it $DOCKER_MOUNTS teamcompas/compas compas {{ args }}
-"""
-args = [{ arg = "args", default = "" }]
+# Run a shell in the docker image, where you can run COMPAS or explore the filesystem
+[tool.pixi.tasks.docker-shell]
+cmd = "docker run --rm -it $DOCKER_MOUNTS --entrypoint bash teamcompas/compas"
 
-[tool.pixi.tasks.COMPAS]
-depends-on = [{ task = "compas", args = ["{{ args }}"] }]
-args = [{ arg = "args", default = "" }]
+# Run COMPAS in docker explicitly, with arguments passed from the command line
+[tool.pixi.tasks.docker-compas]
+cmd = "bash -c 'docker run --rm -it $DOCKER_MOUNTS teamcompas/compas compas \"$@\" --output-path /app/COMPAS/logs' --"
+
+# Try to run COMPAS with a local binary first; if it is not present, run it from the docker image
+[tool.pixi.tasks.compas]
+cmd = """bash -c 'which COMPAS >/dev/null && \
+COMPAS \"$@\" || \
+docker run --rm -it $DOCKER_MOUNTS teamcompas/compas compas \"$@\" --output-path /app/COMPAS/logs' --"""
 
 
 ### Optional features ###

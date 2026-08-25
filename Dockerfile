@@ -20,5 +20,5 @@ RUN pixi install --locked --environment default
 RUN pixi run --environment docker build
 
 # Run COMPAS
-ENTRYPOINT [ "pixi", "run", "--environment", "docker" ]
-CMD [ "compas" ]
+ENTRYPOINT [ "pixi", "run", "--environment", "docker", "--no-progress", "-q" ]
+CMD [ "COMPAS" ]
