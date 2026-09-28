@@ -1,6 +1,7 @@
-from ..selection_effects import SNRinterpolator, detection_probability_from_snr
-from .conversions import chirp_mass_eta_to_m1_m2
+import matplotlib.pyplot as plt
+from .conversions import chirp_mass_eta_to_m1_m2, m1_m2_to_eta_chirp_mass
 from .gpu_utils import xp
+from ..selection_effects import SNRinterpolator, detection_probability_from_snr
 from .plotting import plot_snr_grid
 
 MC_MAX = 300.0
@@ -16,8 +17,8 @@ SNR_STEP = 0.1
 
 class SNRGrid:
     def __init__(
-        self,
-        sensitivity="O1",
+            self,
+            sensitivity="O1",
     ):
         self.sensitivity = sensitivity
         self.snr_threshold = SNR_THRESHOLD
@@ -36,10 +37,8 @@ class SNRGrid:
     def plot(self):
         return plot_snr_grid(
             snr_grid_at_1Mpc=self.snr_grid_at_1Mpc,
-            m1=self.m1,
-            m2=self.m2,
-            snr=self.snr,
-            pdetection=self.pdetection,
+            m1=self.m1, m2=self.m2,
+            snr=self.snr, pdetection=self.pdetection,
             snr_threshold=SNR_THRESHOLD,
         )
 
