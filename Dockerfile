@@ -1,9 +1,9 @@
-FROM ubuntu:22.04
-COPY --from=ghcr.io/prefix-dev/pixi:latest /usr/local/bin/pixi /bin/pixi
+FROM ubuntu:24.04
+COPY --from=ghcr.io/prefix-dev/pixi:0.81.0-noble /usr/local/bin/pixi /bin/pixi
 
 # Install CA certificates
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y ca-certificates=20260601~24.04.1 --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/COMPAS
 
