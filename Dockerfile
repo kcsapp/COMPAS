@@ -1,32 +1,24 @@
-FROM ubuntu:22.04
+FROM ubuntu:24.04
+COPY --from=ghcr.io/prefix-dev/pixi:0.81.0-noble /usr/local/bin/pixi /bin/pixi
+
+# Install CA certificates
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y ca-certificates=20260601~24.04.1 --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/COMPAS
 
-# Prevent interactive prompts during package installation
-ENV DEBIAN_FRONTEND=noninteractive
+# Copy only the source required to compile COMPAS and set up the python environment
+COPY --parents src/ compas_python_utils/ scripts/ pyproject.toml pixi.lock README.md ./
 
-RUN apt-get update && apt-get install -y \
-    g++ \
-    libhdf5-serial-dev \
-    libboost-all-dev \
-    libgsl-dev \
-    python3 \
-    python3-pip \
-    zip \
-    && rm -rf /var/lib/apt/lists/*
+RUN mkdir logs
 
-# Install Python packages
-RUN pip3 install numpy pyyaml
+# Install the locked pixi environment (C++ toolchain + native libs + python deps)
+RUN pixi install --locked --environment default
 
-# Copy only the source required to compile COMPAS
-COPY src/ src/
-
-RUN mkdir obj bin logs
-
-ENV COMPAS_ROOT_DIR /app/COMPAS
-
-# Compile COMPAS
-RUN cd src && make DOCKER_BUILD=1 -j $(nproc)
+# Compile COMPAS using the pixi-provided toolchain, with portable (non -march=native)
+# optimisation flags suitable for a container image
+RUN pixi run --environment docker build
 
 # Run COMPAS
-# CMD [ "python", "src/pythonSubmitDefault.py" ]
+ENTRYPOINT [ "pixi", "run", "--environment", "docker", "--no-progress", "-q" ]
+CMD [ "COMPAS" ]
